@@ -57,6 +57,11 @@ def main():
 
         message = input(">")
         
+        if message.lower() == 'terminate' and isMyServer:
+            Socket.send(bytearray(str('terminate030119490'), encoding='utf-8'))
+            print('[Disconnecting and shutting down server...]')
+            break
+
         if message.lower() == 'exit()':
             message = 'exit'
 
@@ -64,11 +69,7 @@ def main():
         if message.lower() == 'exit':
             print('[Disconnecting...]')
             break
-
-        if message.lower() == 'terminate':
-            print('[Disconnecting and shutting down server...]')
-            break
-
+        
         serverResponse = Socket.recv(2048).decode('utf-8')
         print(f'\n[Server reply received!]\n{serverResponse}')
 

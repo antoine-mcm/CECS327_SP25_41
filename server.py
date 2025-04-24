@@ -59,7 +59,7 @@ def main():
     print(f'Socket is now listening on port {port}.\n')
 
     data = ''
-    while data != 'terminate':
+    while data != 'terminate030119490':
         inSocket, inAddress = Socket.accept()
         while True:
             data = inSocket.recv(2048).decode('utf-8')
