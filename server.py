@@ -7,6 +7,16 @@
 import socket
 import ipaddress
 
+# prerequisite: SQLAlchemy
+# recommend: use virtual environment (venv) to separate from global modules
+from sqlalchemy import create_engine, Engine
+from configparser import ConfigParser
+config = ConfigParser()
+def getEngine() -> Engine:
+    config.read(dbConfig.ini)
+    connectString: str = config['DATABASE']['connectionString']
+    return create_engine(connectString, pool_size=5, pool_recycle=3600, echo=False)
+
 def getHost() -> str: # Sets IP
     isConfirmed=False
     host = ''
