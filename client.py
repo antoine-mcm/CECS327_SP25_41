@@ -51,11 +51,33 @@ def main():
     # announce to server (especially if it's the server I have made), that it has connected.
 
     while True:
-        print("\nPlease enter a message.\n- Type 'exit' to disconnect")
+        isInvalidResponse = True
+        userResponse = None
+        while isInvalidResponse or userResponse == None:
+            try:
+                validRange = 4
+                print(
+                    'Valid Queries:'
+                    '1. What is the average moisture inside my kitchen fridge in the past three hours?\n'+
+                    '2. What is the average water consumption per cycle in my smart dishwasher?\n'+
+                    '3. Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?\n'
+                    '4. Exit')
+                if isMyServer:
+                    print('5. Terminate')
+                    validRange = 5
+                userResponse = input('>')-1
+                if userResponse not in range(0,validRange):
+                    raise ValueError("Outside of valid range of queries.")
+            except:
+                print('Invalid query. Please try again.')
+        messages = ['What is the average moisture inside my kitchen fridge in the past three hours?',
+                    'What is the average water consumption per cycle in my smart dishwasher?',
+                    'Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?',
+                    'exit'
+                    ]
         if isMyServer:
-            print("- Type 'terminate' to shut down the server.)")
-
-        message = input(">")
+            messages.append('terminate')
+        message = messages[userResponse]
         
         if message.lower() == 'terminate' and isMyServer:
             Socket.send(bytearray(str('terminate030119490'), encoding='utf-8'))
