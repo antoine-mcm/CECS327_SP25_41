@@ -63,9 +63,13 @@ def main():
         inSocket, inAddress = Socket.accept()
         while True:
             data = inSocket.recv(2048).decode('utf-8')
+            validQueries = ['What is the average moisture inside my kitchen fridge in the past three hours?',
+                            'What is the average water consumption per cycle in my smart dishwasher?',
+                            'Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?',
+                            ]
 
             # catch keywords used to indicate closure of client or shut down of server
-            if data.lower() == 'terminate': 
+            if data.lower() == 'terminate030119490': 
                 print('[Terminating server...]\n')
                 break
             elif data.lower() == 'exit':
