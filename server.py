@@ -1,0 +1,89 @@
+############################
+# Antoine Merino, CECS 327 #
+#       Assignment 5       #
+#         server.py        #
+############################
+
+import socket
+import ipaddress
+
+def getHost() -> str: # Sets IP
+    isConfirmed=False
+    host = ''
+    while not isConfirmed: # Verify address for use
+        try:
+            host = input("Please type this device's IP: ")
+            if host != 'localhost': # so that localhost may be used for testing purposes.
+                hostAsIP = ipaddress.ip_address(host) # if this raises an error, the IP is invalid
+            confirm = input(f"Is this correct?\nServer IP: {host}\nY/N: ").upper()
+            if confirm not in ('Y', 'N'):
+                raise ValueError()
+            isConfirmed = 'Y' == confirm 
+        except:
+            print("Invalid input. Please try again.\n")
+    return host
+
+def getHostPort() -> tuple[str, int]:
+    host = getHost() 
+    port = 0
+    # Check if port is valid.
+    isOpenPort = False
+    while not isOpenPort and not port == 0:
+        try: # Try to see if port will be bound successfully.
+            isOpenPort = True
+            Socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            port = int(input("Please provide a port number (type 0 to change IP): "))
+            if port == 0:
+                host = getHost()
+            Socket.bind((host, port))
+
+        except socket.error as exception: # If there is an issue, the port will be closed.
+            print(exception)
+            isOpenPort = False
+            print('Either port number is in use, or input is invalid. Please choose a different port.')
+        finally: # Close socket, regardless of whether socket if valid or not, for safety.
+            Socket.close()
+    return (host, port) # return host and port as tuple
+
+def main():
+    hostPort = getHostPort() # grab host port pair
+    # grabbing port from the resulting host port tuple
+    port = hostPort[1]
+
+    print() # new line
+
+    print(f'\nInitializing socket on port {port}.\n')
+    Socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    Socket.bind(hostPort)
+    Socket.listen(5)
+    print(f'Socket is now listening on port {port}.\n')
+
+    data = ''
+    while data != 'terminate':
+        inSocket, inAddress = Socket.accept()
+        while True:
+            data = inSocket.recv(2048).decode('utf-8')
+
+            # catch keywords used to indicate closure of client or shut down of server
+            if data.lower() == 'terminate': 
+                print('[Terminating server...]\n')
+                break
+            elif data.lower() == 'exit':
+                print('[A client has disconnected.]\n') 
+                break
+            elif data == '[A client has connected.]':
+                print(data+'\n')
+            # regular operation - receive message and reply with capitalized (full uppercase) version of client's message
+            elif len(data)>= 1:
+                print(f'[Client message received!]\n{data}\n')
+                inSocket.send(bytearray(str(data.upper()), encoding='utf-8')) # reply with the client's message but in uppercase 
+                
+                print(f'[Server is sending a reply...]\n') 
+            elif len(data)==0:
+                inSocket.send(bytearray(str(data.upper()), encoding='utf-8'))
+
+            
+    Socket.close()
+
+if __name__ == '__main__':
+    main()
