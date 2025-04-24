@@ -1,8 +1,8 @@
-############################
-# Antoine Merino, CECS 327 #
-#       Assignment 5       #
-#         client.py        #
-############################
+###############################
+# Antoine Merino, Khanh Hoang #
+#   CECS 327 - Assignment 8   #
+#          client.py          #
+###############################
 
 import socket
 import ipaddress
@@ -18,9 +18,11 @@ def getServerAddress() -> tuple[str, int]: # Sets IP
                 addressAsIP = ipaddress.ip_address(serverAddress) # if this raises an error, the IP is invalid
             port = int(input("Please type the server's port: "))
             confirm = input(f"Is this correct?\nServer IP: {serverAddress}\nPort: {port}\nY/N: ").upper()
+
             if confirm not in ('Y', 'N'):
                 raise ValueError()
             isConfirmed = 'Y' == confirm 
+
         except:
             print("\nInvalid input. Please try again.")
     return (serverAddress, port)
@@ -36,11 +38,9 @@ def main():
     print(f"\nProvided:\n- Server IP: {serverAddress}\n- Port: {port}")
 
     myServer = 'X' 
-    # Check if it's my own server, 
-    # so I can announce whether a client has connected 
-    # because I was bored and did extra
+    # Check if it's my own server
     while myServer.upper() not in ('Y','N'):
-        myServer = input(f"Is the server being connected to created by Antoine?\nY/N: ").upper()
+        myServer = input(f"Is the destination server created by the same person who made this client?\nY/N: ").upper()
     
     isMyServer = myServer.upper() == 'Y'
         

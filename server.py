@@ -1,8 +1,8 @@
-############################
-# Antoine Merino, CECS 327 #
-#       Assignment 5       #
-#         server.py        #
-############################
+###############################
+# Antoine Merino, Khanh Hoang #
+#   CECS 327 - Assignment 8   #
+#          server.py          #
+###############################
 
 import socket
 import ipaddress
