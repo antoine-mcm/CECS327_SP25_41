@@ -12,8 +12,11 @@ import ipaddress
 from sqlalchemy import create_engine, Engine
 from configparser import ConfigParser
 config = ConfigParser()
+config.read('dbConfig.ini')
+
 def getEngine() -> Engine:
-    config.read(dbConfig.ini)
+    config = ConfigParser()
+    config.read('dbConfig.ini')
     connectString: str = config['DATABASE']['connectionString']
     return create_engine(connectString, pool_size=5, pool_recycle=3600, echo=False)
 
