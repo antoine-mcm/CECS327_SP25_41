@@ -65,7 +65,7 @@ def main():
                 if isMyServer:
                     print('5. Terminate')
                     validRange = 5
-                userResponse = input('>')-1
+                userResponse = int(input('>'))-1
                 if userResponse not in range(0,validRange):
                     raise ValueError("Outside of valid range of queries.")
             except:
