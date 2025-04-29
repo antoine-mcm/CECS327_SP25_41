@@ -56,7 +56,9 @@ def getHostPort() -> tuple[str, int]:
             print('Either port number is in use, or input is invalid. Please choose a different port.')
         finally: # Close socket, regardless of whether socket if valid or not, for safety.
             Socket.close()
-    return (host, port) # return host and port as tuple
+            
+    if isOpenPort and port != 0:
+        return (host, port) # return host and port as tuple
 
 def main():
     hostPort = getHostPort() # grab host port pair
