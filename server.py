@@ -59,7 +59,16 @@ def getHostPort() -> tuple[str, int]:
             
     if isOpenPort and port != 0:
         return (host, port) # return host and port as tuple
+def convert_pst(time):
+    pst = timezone('US/Pacific')
+    return time.replace(tzinfo=UTC).astimezone(pst)
 
+def convert_liters_to_gallon(liters):
+    return liters*0.264172
+
+def convert_moisture(value):
+    return round(min(max((value / 1023)*100,0),100),2)
+    
 def main():
     hostPort = getHostPort() # grab host port pair
     # grabbing port from the resulting host port tuple
