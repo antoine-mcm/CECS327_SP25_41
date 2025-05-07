@@ -7,20 +7,24 @@
 import socket
 import ipaddress
 import datetime
+import time
+import os
 from pytz import timezone, UTC
-
+from dbCache import DBCache
 # prerequisite: SQLAlchemy
 # recommend: use virtual environment (venv) to separate from global modules
-from sqlalchemy import create_engine, Engine
+configPath = 'dbConfig.ini'
 from configparser import ConfigParser
 config = ConfigParser()
-config.read('dbConfig.ini')
-
-def getEngine() -> Engine:
-    config = ConfigParser()
-    config.read('dbConfig.ini')
-    connectString: str = config['DATABASE']['connectionString']
-    return create_engine(connectString, pool_size=5, pool_recycle=3600, echo=False)
+if not os.path.exists(configPath):
+    with open(configPath, 'w') as configFile:
+        configFile.write("[DATABASE]\n"+
+                         "connectionString = postgresql://")
+        
+    print('No initial config file found. Config file created.\n' \
+    'Please add a database connection string to the config before proceeding.')
+    input()
+    exit(-1)
 
 def getHost() -> str: # Sets IP
     isConfirmed=False
@@ -43,7 +47,7 @@ def getHostPort() -> tuple[str, int]:
     port = 0
     # Check if port is valid.
     isOpenPort = False
-    while not isOpenPort and not port == 0:
+    while not isOpenPort or port == 0:
         try: # Try to see if port will be bound successfully.
             isOpenPort = True
             Socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -51,16 +55,17 @@ def getHostPort() -> tuple[str, int]:
             if port == 0:
                 host = getHost()
             Socket.bind((host, port))
-
         except socket.error as exception: # If there is an issue, the port will be closed.
             print(exception)
             isOpenPort = False
             print('Either port number is in use, or input is invalid. Please choose a different port.')
+        
         finally: # Close socket, regardless of whether socket if valid or not, for safety.
             Socket.close()
             
     if isOpenPort and port != 0:
         return (host, port) # return host and port as tuple
+    
 def convert_pst(time):
     pst = timezone('US/Pacific')
     return time.replace(tzinfo=UTC).astimezone(pst)
@@ -70,6 +75,16 @@ def convert_liters_to_gallon(liters):
 
 def convert_moisture(value):
     return round(min(max((value / 1023)*100,0),100),2)
+
+def updateCache():
+    """
+    This function updates the DBCache.
+    """
+    global db_cache
+    print("Updating cache...")
+    db_cache = DBCache()  # Reconstruct the cache
+    now = datetime.datetime.now()
+    print(f"Cache updated at: {now.strftime('%Y-%m-%d %H:%M:%S')}")
     
 def main():
     hostPort = getHostPort() # grab host port pair
@@ -87,13 +102,13 @@ def main():
     data = ''
     while data != 'terminate030119490':
         inSocket, inAddress = Socket.accept()
+        start_time = time.time()
         while True:
-            data = inSocket.recv(2048).decode('utf-8')
-            validQueries = ['What is the average moisture inside my kitchen fridge in the past three hours?',
-                            'What is the average water consumption per cycle in my smart dishwasher?',
-                            'Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?',
-                            ]
+            cur_time = time.time()
+            if (cur_time - start_time) % (30 * 60) == 0:
+                updateCache()
 
+            data = inSocket.recv(2048).decode('utf-8')
             # catch keywords used to indicate closure of client or shut down of server
             if data.lower() == 'terminate030119490': 
                 print('[Terminating server...]\n')
@@ -106,13 +121,24 @@ def main():
             # regular operation - receive message and reply with capitalized (full uppercase) version of client's message
             elif len(data)>= 1:
                 print(f'[Client message received!]\n{data}\n')
-                inSocket.send(bytearray(str(data.upper()), encoding='utf-8')) # reply with the client's message but in uppercase 
-                
+                response = "Unrecognized query."
+                # Moisture query
+                if "moisture" in data.lower() and "fridge" in data.lower():
+                    response = db_cache.cachedResponses[0]
+                # Water consumption query
+                elif "water consumption" in data.lower() and "dishwasher" in data.lower():
+                    response = db_cache.cachedResponses[1]
+                # Electricity usage query
+                elif "electricity" in data.lower():
+                    response = db_cache.cachedResponses[2]
+                elif "refresh" in data.lower() or \
+                    "update" in data.lower():
+                    print("Server will begin to refresh/update cache.")
+                    updateCache()
                 print(f'[Server is sending a reply...]\n') 
-            elif len(data)==0:
-                inSocket.send(bytearray(str(data.upper()), encoding='utf-8'))
-
-            
+                inSocket.send(bytearray(str(response), encoding='utf-8'))  
+            else:
+                inSocket.send(bytearray(str(''), encoding='utf-8'))
     Socket.close()
 
 if __name__ == '__main__':

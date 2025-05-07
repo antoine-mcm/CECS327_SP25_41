@@ -57,7 +57,7 @@ def main():
             try:
                 validRange = 4
                 print(
-                    'Valid Queries:'
+                    'Valid Queries:\n'
                     '1. What is the average moisture inside my kitchen fridge in the past three hours?\n'+
                     '2. What is the average water consumption per cycle in my smart dishwasher?\n'+
                     '3. Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?\n'
@@ -68,6 +68,8 @@ def main():
                 userResponse = int(input('>'))-1
                 if userResponse not in range(0,validRange):
                     raise ValueError("Outside of valid range of queries.")
+                else:
+                    break
             except:
                 print('Invalid query. Please try again.')
         messages = ['What is the average moisture inside my kitchen fridge in the past three hours?',
@@ -78,20 +80,16 @@ def main():
         if isMyServer:
             messages.append('terminate')
         message = messages[userResponse]
-        
         if message.lower() == 'terminate' and isMyServer:
             Socket.send(bytearray(str('terminate030119490'), encoding='utf-8'))
             print('[Disconnecting and shutting down server...]')
             break
-
         if message.lower() == 'exit()':
             message = 'exit'
-
         Socket.send(bytearray(str(message), encoding='utf-8'))
         if message.lower() == 'exit':
             print('[Disconnecting...]')
             break
-        
         serverResponse = Socket.recv(2048).decode('utf-8')
         print(f'\n[Server reply received!]\n{serverResponse}')
 
