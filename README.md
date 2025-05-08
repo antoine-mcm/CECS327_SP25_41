@@ -19,7 +19,7 @@
 ## Instructions
 These instructions assume the reader knows how to run python code.
 Otherwise, the reader may run Python code using the command line within the directory of the python files as follows:
-`python \server.py`
+`python server.py` or `python client.py`
 ### Instructions for server.py
 1. Download the contents of the repository as a zip file.
 2. Extract the zip to the folder you wish to run the server from.
