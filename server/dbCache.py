@@ -151,7 +151,7 @@ def handle_query(session, query: str) -> str:
         top = max(usage.items(), key=lambda x: x[1])
         amps = top[1]
         amphr = amps / 60 / 60 # from amp-seconds to minutes to hours 
-        volts = 110 # typical US voltage for appliances (btw. 110-120)
+        volts = 120 # typical US voltage for appliances (btw. 110-120)
         kilowatts = (amphr * volts)/1000 #kilowatt-hours
         return f"Device with highest electricity usage: {top[0]} ({kilowatts:.5f} kWh)"
 
