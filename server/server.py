@@ -143,7 +143,12 @@ def main():
                 print(f'[Server is sending a reply...]\n') 
                 inSocket.send(bytearray(str(response), encoding='utf-8'))  
             else:
-                inSocket.send(bytearray(str(''), encoding='utf-8'))
+                validQueries = 'The query received by the server is invalid.\n\n' \
+                    'Valid Queries:\n' \
+                    '1. What is the average moisture inside my kitchen fridge in the past three hours?\n' \
+                    '2. What is the average water consumption per cycle in my smart dishwasher?\n' \
+                    '3. Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?\n'
+                inSocket.send(bytearray(str(validQueries), encoding='utf-8'))
     Socket.close()
 #db_cache = None
 if __name__ == '__main__':
