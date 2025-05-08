@@ -51,6 +51,8 @@ def convert_liters_to_gallon(liters):
 def convert_moisture(value):
     return round(min(max((value / 1023) * 100, 0), 100), 2)
 
+latestTS = randrange(1745305200,1745650800)
+latest = datetime.fromtimestamp(latestTS)
 
 def handle_query(session, query: str) -> str:
     def get_asset_id(name_fragment: str):
@@ -58,10 +60,10 @@ def handle_query(session, query: str) -> str:
 
     def get_sensor_data(asset_id: str, key: str, hours: int = None):
         # now = datetime.now()
+        global latestTS
+        global latest
         latestTS = randrange(1745305200,1745650800)
         latest = datetime.fromtimestamp(latestTS)
-        earliest = datetime.fromtimestamp(1745218800)
-
         session.flush()
         if hours:
             earliest = latest - timedelta(hours=hours)
@@ -129,8 +131,11 @@ def handle_query(session, query: str) -> str:
                 usage[meta.device_name] = sum(values)
         if not usage:
             return "No electricity readings found."
-        top = max(usage.items(), key=lambda x: x[1])
-        return f"Device with highest electricity usage: {top[0]} ({top[1]:.2f} Amps)"
+        top = max(usage.items(), key=lambda x: x[1]) # amp-seconds
+        amps = top[1] / 60 / 60 # from amp-seconds to minutes to hours 
+        volts = 120 # typical US voltage for appliances
+        kilowatts = (amps * volts)/1000 #kilowatt-hours
+        return f"Device with highest electricity usage: {top[0]} ({kilowatts:.2f} kWh)"
 
     # Moisture query
     if "moisture" in query_lower and "fridge" in query_lower:
