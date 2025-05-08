@@ -53,6 +53,7 @@ def convert_moisture(value):
 
 latestTS = randrange(1745305200,1745650800)
 latest = datetime.fromtimestamp(latestTS)
+earliest = datetime.fromtimestamp(1745218800)
 
 def handle_query(session, query: str) -> str:
     def get_asset_id(name_fragment: str):
@@ -73,8 +74,10 @@ def handle_query(session, query: str) -> str:
                 Virtual.payload['timestamp'].astext.cast(Integer) <= latest.timestamp()
                 )
         else:
+            earliest = datetime.fromtimestamp(1745218800)
             q = session.query(Virtual).filter(
-                Virtual.payload['parent_asset_uid'].astext == asset_id            
+                Virtual.payload['parent_asset_uid'].astext == asset_id,
+                earliest.timestamp() <= Virtual.payload['timestamp'].astext.cast(Integer)           
                 )
         results = q.all()
         values = []
@@ -85,9 +88,10 @@ def handle_query(session, query: str) -> str:
             if payload.get("parent_asset_uid") != asset_id:
                 continue
             val = payload.get(key)
+            ts = payload.get('timestamp')
             if val is not None:
                 try:
-                    values.append(float(val))
+                    values.append((float(val), int(ts)))
                 except (ValueError, TypeError):
                     continue
         return values
@@ -101,7 +105,7 @@ def handle_query(session, query: str) -> str:
         values = get_sensor_data(meta.asset_id, "Moisture Meter - FridgeMoisture", hours=3)
         if not values:
             return "No valid moisture readings found."
-        rh = [convert_moisture(v) for v in values]
+        rh = [convert_moisture(v[0]) for v in values]
         avg = round(sum(rh) / len(rh), 2)
         return f"Average Relative Humidity in the last 3 hours: {avg}%"
 
@@ -112,7 +116,7 @@ def handle_query(session, query: str) -> str:
         values = get_sensor_data(meta.asset_id, "DishwasherWaterConsumptionMeter")
         if not values:
             return "No water readings found."
-        gallons = [convert_liters_to_gallon(v) for v in values]
+        gallons = [convert_liters_to_gallon(v[0]) for v in values]
         avg = round(sum(gallons) / len(gallons), 2)
         return f"Average water consumption per cycle: {avg} gallons"
 
@@ -128,14 +132,30 @@ def handle_query(session, query: str) -> str:
             elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0": # cloned fridge
                 values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
             if values:
-                usage[meta.device_name] = sum(values)
+                vals = [v[0] for v in values]
+                maxts = max([v[1] for v in values]) 
+                mints = min([v[1] for v in values]) 
+                # print('maxts:', maxts)
+                timediff = maxts-mints
+                # print('mints:', mints)
+                # print('time difference:',timediff)
+                amp = sum(vals) # amps across all updates
+                # amp_rate = amp / len(vals) # average amps per update
+                # print('amp rate:', amp)
+                update_rate = len(vals) / (timediff) # rate of updates per second
+                # print('update rate:', rate)
+                amps = amp*update_rate # amp-seconds = (total amps)*(update/sec)
+                # print('amp-sec:', amps)
+                
+                usage[meta.device_name] = amps 
         if not usage:
             return "No electricity readings found."
-        top = max(usage.items(), key=lambda x: x[1]) # amp-seconds
-        amps = top[1] / 60 / 60 # from amp-seconds to minutes to hours 
+        top = max(usage.items(), key=lambda x: x[1])
+        amps = top[1]
+        amphr = amps / 60 / 60 # from amp-seconds to minutes to hours 
         volts = 120 # typical US voltage for appliances
-        kilowatts = (amps * volts)/1000 #kilowatt-hours
-        return f"Device with highest electricity usage: {top[0]} ({kilowatts:.2f} kWh)"
+        kilowatts = (amphr * volts)/1000 #kilowatt-hours
+        return f"Device with highest electricity usage: {top[0]} ({kilowatts:.5f} kWh)"
 
     # Moisture query
     if "moisture" in query_lower and "fridge" in query_lower:
