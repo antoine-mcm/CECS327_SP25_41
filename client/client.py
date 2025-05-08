@@ -57,6 +57,7 @@ def main():
             try:
                 validRange = 4
                 print(
+                    'Please select a query (number) from the valid range of queries.\n'
                     'Valid Queries:\n'
                     '1. What is the average moisture inside my kitchen fridge in the past three hours?\n'+
                     '2. What is the average water consumption per cycle in my smart dishwasher?\n'+
@@ -72,7 +73,7 @@ def main():
                 else:
                     break
             except:
-                print('Invalid query. Please try again.')
+                print('Invalid query. Please try again and answer with a number within the valid range of queries.')
         messages = ['What is the average moisture inside my kitchen fridge in the past three hours?',
                     'What is the average water consumption per cycle in my smart dishwasher?',
                     'Which device consumed more electricity among my three IoT devices (two refrigerators and a dishwasher)?',
