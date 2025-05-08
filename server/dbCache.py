@@ -24,7 +24,6 @@ class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
     asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
-    timestamp = Column(DateTime)
     payload = Column(JSONB)
 
 
@@ -72,7 +71,8 @@ def handle_query(session, query: str) -> str:
             earliest = latest - timedelta(hours=hours)
             q = session.query(Virtual).filter(
                 Virtual.payload['parent_asset_uid'].astext == asset_id,
-                earliest <= Virtual.timestamp <= latest       
+                earliest.timestamp() <= Virtual.payload['timestamp'].astext.cast(Integer),
+                Virtual.payload['timestamp'].astext.cast(Integer) <= latest.timestamp()
                 )
         else:
             q = session.query(Virtual).filter(
