@@ -17,13 +17,10 @@ class Metadata(Base):
     __tablename__ = 'Dataniz1_metadata'
     asset_id = Column('assetUid', String, primary_key=True)
     device_name = Column('assetType', String)
-    # virtual_readings = relationship("Virtual", backref="metadata")
-
 
 class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
-    # asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
     payload = Column(JSONB)
 
 
