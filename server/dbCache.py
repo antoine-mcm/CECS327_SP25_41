@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker, relationship, declarative_base
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import TypeDecorator, TEXT
 from datetime import datetime, timedelta
+from random import randrange
 
 configPath = 'dbConfig.ini'
 Base = declarative_base()
@@ -60,10 +61,13 @@ def handle_query(session, query: str) -> str:
         return session.query(Metadata).filter(Metadata.device_name.ilike(f"%{name_fragment}%")).first()
 
     def get_sensor_data(asset_id: str, key: str, hours: int = None):
+        # now = datetime.now()
+        now = datetime.fromtimestamp(randrange(1745243951,1745675951))
+        
         if hours:
-            timestamp = datetime.utcnow() - timedelta(hours=hours)
+            timestamp = now - timedelta(hours=hours)
         else:
-            timestamp = datetime.utcnow()
+            timestamp = now
 
         q = session.query(Virtual).filter(
             Virtual.payload['parent_asset_uid'].astext == asset_id
