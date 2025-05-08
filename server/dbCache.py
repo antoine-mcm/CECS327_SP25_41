@@ -5,7 +5,6 @@ from sqlalchemy import create_engine, MetaData, Table, select, Column, String, E
 from sqlalchemy.orm import sessionmaker, relationship, declarative_base
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import TypeDecorator, TEXT
-from configparser import ConfigParser
 import datetime
 configPath = 'dbConfig.ini'
 Base = declarative_base()
@@ -17,7 +16,7 @@ class Metadata(Base):
 class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
-    asset_id = Column(String, ForeignKey('metadata.asset_id'))
+    asset_id = Column(String, ForeignKey('Dataniz1_metadata.asset_id'))
     timestamp = Column(DateTime)
     payload = Column(JSONB)
 
@@ -70,7 +69,7 @@ def handle_query(session, query: str) -> str:
         meta = get_asset_id("Fridge")
         if not meta:
             return "Fridge not found in metadata."
-        values = get_sensor_data(meta.assetUid, "Moisture Meter - FridgeMoisture", hours=3)
+        values = get_sensor_data(meta.asset_id, "Moisture Meter - FridgeMoisture", hours=3)
         if not values:
             return "No valid moisture readings found."
         rh = [convert_moisture(v) for v in values]
@@ -80,7 +79,7 @@ def handle_query(session, query: str) -> str:
         meta = get_asset_id("Dishwasher")
         if not meta:
             return "Dishwasher not found in metadata."
-        values = get_sensor_data(meta.assetUid, "DishwasherWaterConsumptionMeter")
+        values = get_sensor_data(meta.asset_id, "DishwasherWaterConsumptionMeter")
         if not values:
             return "No water readings found."
         gallons = [convert_liters_to_gallon(v) for v in values]
@@ -90,10 +89,10 @@ def handle_query(session, query: str) -> str:
         all_meta = session.query(Metadata).all()
         usage = {}
         for meta in all_meta:
-            if meta.assetUid == "8j0-d3i-o41-q5s":
+            if meta.asset_id == "8j0-d3i-o41-q5s":
                 values = get_sensor_data(meta.asset_id, "ACS712 - Ammeter")
             else:
-                values = get_sensor_data(meta.asset.id, "DishwasherAmmeter")
+                values = get_sensor_data(meta.asset_id, "DishwasherAmmeter")
             if values:
                 usage[meta.device_name] = sum(values)
         if not usage:
@@ -127,6 +126,7 @@ class DBCache:
                         ]
         self.cachedResponses = []
         for query in validQueries:
-            handle_query(session,query)
+            response = handle_query(session,query)
+            self.cachedResponses.append(response)
         session.close()  
     
