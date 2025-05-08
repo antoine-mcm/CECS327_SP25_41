@@ -133,26 +133,19 @@ def handle_query(session, query: str) -> str:
             elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0": # cloned fridge
                 values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
             if values:
-                vals = [v[0] for v in values] # amp vals
-                ts = [v[1] for v in values].sort(reverse=True) # timestamps (seconds)
-                # maxts = max(ts) 
-                # mints = min([ts]) 
-                # print('maxts:', maxts)
-                # timediff = maxts-mints
-                # print('mints:', mints)
-                # print('time difference:',timediff)
-                amp_vals = sum(vals) # amps across all updates
-                amp_rate = amp_vals/len(vals) # average amps per update
-                # print('amp rate:', amp)
-                # update_rate = len(vals) / (timediff) # rate of updates per second
-                time_diff = lambda nums: [nums[i] - nums[i+1] for i in range(len(nums) - 1)] if len(nums) >= 2 else []
-                time_diffs = time_diff(ts)
-                update_rate = len(vals)/time_diffs
-                # print('update rate:', update_rate)
-                # amps = amp*update_rate # amp-seconds = (total amps)*(update/sec)
-                # print('amp-sec:', amps)
-                
-                usage[meta.device_name] = amp_vals
+                sort_vals = sorted(values, key=lambda i: i[1])
+                amps = 0.0
+                prev_ts = None
+                prev_amp = None
+                for cur_amp, cur_ts in sort_vals:
+                    if prev_ts is not None:
+                        time_diff = cur_ts - prev_ts
+                        amp = time_diff * ((prev_amp + cur_amp) / 2.0)
+                        amps += amp
+                    prev_ts = cur_ts
+                    prev_amp = cur_amp
+
+                usage[meta.device_name] = amps
         if not usage:
             return "No electricity readings found."
         top = max(usage.items(), key=lambda x: x[1])
