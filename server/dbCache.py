@@ -17,14 +17,14 @@ class Metadata(Base):
     __tablename__ = 'Dataniz1_metadata'
     asset_id = Column('assetUid', String, primary_key=True)
     device_name = Column('assetType', String)
-    #virtual_readings = relationship("Virtual", backref="metadata")
+    virtual_readings = relationship("Virtual", backref="metadata")
 
 
 class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
-    #asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
-    #timestamp = Column(DateTime)
+    asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
+    timestamp = Column(DateTime)
     payload = Column(JSONB)
 
 
@@ -55,23 +55,29 @@ def convert_liters_to_gallon(liters):
 def convert_moisture(value):
     return round(min(max((value / 1023) * 100, 0), 100), 2)
 
-
+latestTS = randrange(1745305200,1745650800)
+latest = datetime.fromtimestamp(latestTS)
 def handle_query(session, query: str) -> str:
     def get_asset_id(name_fragment: str):
         return session.query(Metadata).filter(Metadata.device_name.ilike(f"%{name_fragment}%")).first()
 
     def get_sensor_data(asset_id: str, key: str, hours: int = None):
         # now = datetime.now()
-        now = datetime.fromtimestamp(randrange(1745243951,1745675951))
-        
-        if hours:
-            timestamp = now - timedelta(hours=hours)
-        else:
-            timestamp = now
+        global latest
+        global latestTS
+        latest = datetime.fromtimestamp(latestTS)
+        earliest = datetime.fromtimestamp(1745218800)
 
-        q = session.query(Virtual).filter(
-            Virtual.payload['parent_asset_uid'].astext == asset_id
-            )
+        if hours:
+            earliest = latest - timedelta(hours=hours)
+            q = session.query(Virtual).filter(
+                Virtual.payload['parent_asset_uid'].astext == asset_id,
+                earliest <= Virtual.timestamp <= latest       
+                )
+        else:
+            q = session.query(Virtual).filter(
+                Virtual.payload['parent_asset_uid'].astext == asset_id            
+                )
 
         results = q.all()
         values = []
