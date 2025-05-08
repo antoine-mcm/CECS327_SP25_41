@@ -118,12 +118,12 @@ def handle_query(session, query: str) -> str:
         all_meta = session.query(Metadata).all()
         usage = {}
         for meta in all_meta:
-            if meta.asset_id == "8j0-d3i-o41-q5s":
+            if meta.asset_id == get_asset_id("Fridge"):
                 values = get_sensor_data(meta.asset_id, "ACS712 - Ammeter")
-            elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0":
-                values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
-            else:
+            elif meta.asset_id == get_asset_id("Dishwasher"):
                 values = get_sensor_data(meta.asset_id, "DishwasherAmmeter")
+            elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0": # cloned fridge
+                values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
             if values:
                 usage[meta.device_name] = sum(values)
         if not usage:
