@@ -105,8 +105,9 @@ def main():
         start_time = time.time()
         while True:
             cur_time = time.time()
-            if (cur_time - start_time) % (30 * 60) == 0:
+            if (cur_time - start_time) >= (30 * 60):
                 updateCache()
+                start_time = cur_time
 
             data = inSocket.recv(2048).decode('utf-8')
             # catch keywords used to indicate closure of client or shut down of server
@@ -140,6 +141,6 @@ def main():
             else:
                 inSocket.send(bytearray(str(''), encoding='utf-8'))
     Socket.close()
-
+#db_cache = None
 if __name__ == '__main__':
     main()
