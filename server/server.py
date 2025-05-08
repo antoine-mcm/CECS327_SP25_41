@@ -76,16 +76,19 @@ def convert_liters_to_gallon(liters):
 def convert_moisture(value):
     return round(min(max((value / 1023)*100,0),100),2)
 
+db_cache = DBCache()
+
 def updateCache():
     """
     This function updates the DBCache.
     """
-    global db_cache
     print("Updating cache...")
+    global db_cache 
     db_cache = DBCache()  # Reconstruct the cache
     now = datetime.datetime.now()
     print(f"Cache updated at: {now.strftime('%Y-%m-%d %H:%M:%S')}")
-    
+    return db_cache
+
 def main():
     hostPort = getHostPort() # grab host port pair
     # grabbing port from the resulting host port tuple
