@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import TypeDecorator, TEXT
 from datetime import datetime, timedelta
 from random import randrange
+import numpy as np
 
 configPath = 'dbConfig.ini'
 Base = declarative_base()
@@ -132,28 +133,29 @@ def handle_query(session, query: str) -> str:
             elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0": # cloned fridge
                 values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
             if values:
-                vals = [v[0] for v in values]
-                maxts = max([v[1] for v in values]) 
-                mints = min([v[1] for v in values]) 
+                vals = [v[0] for v in values] # amp vals
+                ts = [v[1] for v in values] # timestamps (seconds)
+                maxts = max(ts) 
+                mints = min([ts]) 
                 # print('maxts:', maxts)
                 timediff = maxts-mints
                 # print('mints:', mints)
                 # print('time difference:',timediff)
-                amp = sum(vals) # amps across all updates
-                # amp_rate = amp / len(vals) # average amps per update
+                amp_vals = sum(vals) # amps across all updates
+                amp_rate = amp_vals / len(vals) # average amps per update
                 # print('amp rate:', amp)
                 update_rate = len(vals) / (timediff) # rate of updates per second
-                # print('update rate:', rate)
-                amps = amp*update_rate # amp-seconds = (total amps)*(update/sec)
+                print('update rate:', rate)
+                # amps = amp*update_rate # amp-seconds = (total amps)*(update/sec)
                 # print('amp-sec:', amps)
                 
-                usage[meta.device_name] = amps 
+                usage[meta.device_name] = amp_vals
         if not usage:
             return "No electricity readings found."
         top = max(usage.items(), key=lambda x: x[1])
         amps = top[1]
         amphr = amps / 60 / 60 # from amp-seconds to minutes to hours 
-        volts = 120 # typical US voltage for appliances
+        volts = 110 # typical US voltage for appliances (btw. 110-120)
         kilowatts = (amphr * volts)/1000 #kilowatt-hours
         return f"Device with highest electricity usage: {top[0]} ({kilowatts:.5f} kWh)"
 

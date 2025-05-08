@@ -2,3 +2,5 @@ sqlalchemy
 pytz
 psycopg2
 configparser
+numpy
+json
