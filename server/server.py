@@ -86,8 +86,9 @@ def updateCache():
     global db_cache 
     db_cache = DBCache()  # Reconstruct the cache
     now = datetime.datetime.now()
-    print(f"Cache updated at: {now.strftime('%Y-%m-%d %H:%M:%S')}")
-    return db_cache
+    update_timestamp = f"Cache updated at: {now.strftime('%Y-%m-%d %H:%M:%S')}"
+    print(update_timestamp)
+    return (db_cache, update_timestamp)
 
 def main():
     hostPort = getHostPort() # grab host port pair
@@ -138,7 +139,7 @@ def main():
                 elif "refresh" in data.lower() or \
                     "update" in data.lower():
                     print("Server will begin to refresh/update cache.")
-                    updateCache()
+                    response = updateCache()[1]
                 print(f'[Server is sending a reply...]\n') 
                 inSocket.send(bytearray(str(response), encoding='utf-8'))  
             else:

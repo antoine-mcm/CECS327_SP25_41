@@ -64,7 +64,8 @@ def main():
                     '4. Exit')
                 if isMyServer:
                     print('5. Terminate')
-                    validRange = 5
+                    print('6. Refresh cache')
+                    validRange = 6
                 userResponse = int(input('>'))-1
                 if userResponse not in range(0,validRange):
                     raise ValueError("Outside of valid range of queries.")
@@ -79,6 +80,7 @@ def main():
                     ]
         if isMyServer:
             messages.append('terminate')
+            messages.append('refresh')
         message = messages[userResponse]
         if message.lower() == 'terminate' and isMyServer:
             Socket.send(bytearray(str('terminate030119490'), encoding='utf-8'))

@@ -54,16 +54,14 @@ def convert_liters_to_gallon(liters):
 def convert_moisture(value):
     return round(min(max((value / 1023) * 100, 0), 100), 2)
 
-latestTS = randrange(1745305200,1745650800)
-latest = datetime.fromtimestamp(latestTS)
+
 def handle_query(session, query: str) -> str:
     def get_asset_id(name_fragment: str):
         return session.query(Metadata).filter(Metadata.device_name.ilike(f"%{name_fragment}%")).first()
 
     def get_sensor_data(asset_id: str, key: str, hours: int = None):
         # now = datetime.now()
-        global latest
-        global latestTS
+        latestTS = randrange(1745305200,1745650800)
         latest = datetime.fromtimestamp(latestTS)
         earliest = datetime.fromtimestamp(1745218800)
 
