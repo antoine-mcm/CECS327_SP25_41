@@ -84,7 +84,7 @@ def main():
             messages.append('refresh')
         message = messages[userResponse]
         if message.lower() == 'terminate' and isMyServer:
-            Socket.send(bytearray(str('terminate030119490'), encoding='utf-8'))
+            Socket.send(bytearray(str('terminate-25PCxYTtkY'), encoding='utf-8'))
             print('[Disconnecting and shutting down server...]')
             break
         if message.lower() == 'exit()':

@@ -104,7 +104,7 @@ def main():
     print(f'Socket is now listening on port {port}.\n')
 
     data = ''
-    while data != 'terminate030119490':
+    while data != 'terminate-25PCxYTtkY':
         inSocket, inAddress = Socket.accept()
         start_time = time.time()
         while True:
@@ -115,7 +115,7 @@ def main():
 
             data = inSocket.recv(2048).decode('utf-8')
             # catch keywords used to indicate closure of client or shut down of server
-            if data.lower() == 'terminate030119490': 
+            if data.lower() == 'terminate-25PCxYTtkY': 
                 print('[Terminating server...]\n')
                 break
             elif data.lower() == 'exit':
