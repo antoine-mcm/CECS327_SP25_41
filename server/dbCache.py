@@ -17,13 +17,13 @@ class Metadata(Base):
     __tablename__ = 'Dataniz1_metadata'
     asset_id = Column('assetUid', String, primary_key=True)
     device_name = Column('assetType', String)
-    virtual_readings = relationship("Virtual", backref="metadata")
+    # virtual_readings = relationship("Virtual", backref="metadata")
 
 
 class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
-    asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
+    # asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
     payload = Column(JSONB)
 
 
@@ -67,6 +67,7 @@ def handle_query(session, query: str) -> str:
         latest = datetime.fromtimestamp(latestTS)
         earliest = datetime.fromtimestamp(1745218800)
 
+        session.flush()
         if hours:
             earliest = latest - timedelta(hours=hours)
             q = session.query(Virtual).filter(
@@ -78,7 +79,6 @@ def handle_query(session, query: str) -> str:
             q = session.query(Virtual).filter(
                 Virtual.payload['parent_asset_uid'].astext == asset_id            
                 )
-
         results = q.all()
         values = []
         for r in results:
@@ -125,6 +125,8 @@ def handle_query(session, query: str) -> str:
         for meta in all_meta:
             if meta.asset_id == "8j0-d3i-o41-q5s":
                 values = get_sensor_data(meta.asset_id, "ACS712 - Ammeter")
+            elif meta.asset_id == "b5ec9c7f-71ac-490f-96ca-1690a899faf0":
+                values = get_sensor_data(meta.asset_id, "sensor 3 b5ec9c7f-71ac-490f-96ca-1690a899faf0")
             else:
                 values = get_sensor_data(meta.asset_id, "DishwasherAmmeter")
             if values:
