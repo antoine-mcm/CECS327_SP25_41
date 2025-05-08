@@ -1,24 +1,31 @@
 import json
 from configparser import ConfigParser
 from pytz import timezone, UTC
-from sqlalchemy import create_engine, MetaData, Table, select, Column, String, Engine, Column, String, Float, DateTime, ForeignKey
+from sqlalchemy import create_engine, MetaData, Table, select, Column, String, Engine, Column, String, Float, DateTime, \
+    ForeignKey, func, Integer
 from sqlalchemy.orm import sessionmaker, relationship, declarative_base
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import TypeDecorator, TEXT
-import datetime
+from datetime import datetime, timedelta
+
 configPath = 'dbConfig.ini'
 Base = declarative_base()
+
+
 class Metadata(Base):
     __tablename__ = 'Dataniz1_metadata'
-    asset_id = Column(String, primary_key=True)
-    device_name = Column(String)
+    asset_id = Column('assetUid', String, primary_key=True)
+    device_name = Column('assetType', String)
+    #virtual_readings = relationship("Virtual", backref="metadata")
+
 
 class Virtual(Base):
     __tablename__ = 'Dataniz1_virtual'
     id = Column(String, primary_key=True)
-    asset_id = Column(String, ForeignKey('Dataniz1_metadata.asset_id'))
-    timestamp = Column(DateTime)
+    #asset_id = Column(String, ForeignKey('Dataniz1_metadata.assetUid'))
+    #timestamp = Column(DateTime)
     payload = Column(JSONB)
+
 
 def getEngine() -> Engine:
     config = ConfigParser()
@@ -29,37 +36,52 @@ def getEngine() -> Engine:
         engine = create_engine(url=connectString, pool_size=5, pool_recycle=3600, echo=False)
         return engine
     except:
-        print("Issue has occured during creation of engine. Suspected invalid connection string. Input anything to exit.")
+        print(
+            "Issue has occured during creation of engine. Suspected invalid connection string. Input anything to exit.")
         input()
-        exit(-1) 
+        exit(-1)
+
 
 def convert_pst(time):
     pst = timezone('US/Pacific')
     return time.replace(tzinfo=UTC).astimezone(pst)
 
+
 def convert_liters_to_gallon(liters):
-    return liters*0.264172
+    return liters * 0.264172
+
 
 def convert_moisture(value):
-    return round(min(max((value / 1023)*100,0),100),2)
+    return round(min(max((value / 1023) * 100, 0), 100), 2)
+
 
 def handle_query(session, query: str) -> str:
     def get_asset_id(name_fragment: str):
         return session.query(Metadata).filter(Metadata.device_name.ilike(f"%{name_fragment}%")).first()
 
     def get_sensor_data(asset_id: str, key: str, hours: int = None):
-        q = session.query(Virtual).filter(Virtual.asset_id == asset_id)
         if hours:
-            since = datetime.utcnow() - datetime.timedelta(hours=hours)
-            q = q.filter(Virtual.timestamp >= since)
+            timestamp = datetime.utcnow() - timedelta(hours=hours)
+        else:
+            timestamp = datetime.utcnow()
+
+        q = session.query(Virtual).filter(
+            Virtual.payload['parent_asset_uid'].astext == asset_id
+            )
+
         results = q.all()
         values = []
         for r in results:
-            val = r.payload.get(key)
+            payload = r.payload
+            if not isinstance(payload, dict):
+                continue
+            if payload.get("parent_asset_uid") != asset_id:
+                continue
+            val = payload.get(key)
             if val is not None:
                 try:
                     values.append(float(val))
-                except ValueError:
+                except (ValueError, TypeError):
                     continue
         return values
 
@@ -75,6 +97,7 @@ def handle_query(session, query: str) -> str:
         rh = [convert_moisture(v) for v in values]
         avg = round(sum(rh) / len(rh), 2)
         return f"Average Relative Humidity in the last 3 hours: {avg}%"
+
     def dishwasherWaterConsumption():
         meta = get_asset_id("Dishwasher")
         if not meta:
@@ -85,6 +108,7 @@ def handle_query(session, query: str) -> str:
         gallons = [convert_liters_to_gallon(v) for v in values]
         avg = round(sum(gallons) / len(gallons), 2)
         return f"Average water consumption per cycle: {avg} gallons"
+
     def deviceElectricity():
         all_meta = session.query(Metadata).all()
         usage = {}
@@ -107,7 +131,7 @@ def handle_query(session, query: str) -> str:
     # Water consumption query
     elif "water consumption" in query_lower and "dishwasher" in query_lower:
         return dishwasherWaterConsumption()
-        
+
     # Electricity usage query
     elif "electricity" in query_lower:
         return deviceElectricity()
@@ -117,7 +141,7 @@ def handle_query(session, query: str) -> str:
 
 class DBCache:
     def __init__(self):
-        engine = getEngine()    
+        engine = getEngine()
         Session = sessionmaker(bind=engine)
         session = Session()
         validQueries = ['What is the average moisture inside my kitchen fridge in the past three hours?',
@@ -126,7 +150,6 @@ class DBCache:
                         ]
         self.cachedResponses = []
         for query in validQueries:
-            response = handle_query(session,query)
+            response = handle_query(session, query)
             self.cachedResponses.append(response)
-        session.close()  
-    
+        session.close()
